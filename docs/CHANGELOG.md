@@ -1,5 +1,20 @@
 # Flick XI development changelog
 
+## v0.4 (2026-12-21): random restarts after a goal
+
+### New
+- After every goal the outfield pieces restart in a **random layout** (Settings → Gameplay, on by default; off restores the formation). One random arrangement is drawn in the home half and mirrored for the away team, so both sides get the same shape. Keepers stay in goal; outfield pieces stay in their own half and outside their own box; the first piece always starts in the deeper half so nobody restarts with an empty defence. The first kick-off of a match still uses the chosen formations.
+- The layout comes from a per-match seed and the restart number, so save/resume and the online referee's replays rebuild exactly the same positions (tested).
+- Kick-off pushes can no longer move a piece into its own box, and overlaps are settled by a search for the nearest legal free spot (0 rule breaks in 800 random restarts).
+
+### Balance (Professional vs Professional, share of next goals scored by the team kicking off)
+| | First kick-off (formation) | Random restart, v0.3 spacing | Random restart, final |
+|---|---|---|---|
+| 3-a-side | 49% (79/160) | 61% (201/329) | **55%** (362/664) |
+| 5-a-side | 50% (63/125) | 54–60% | **58%** (256/444) |
+
+Random shapes are less organised than formations, so moving first is worth more. Kick-off spacing barely moved it (60–64% for 3v3 across four settings); keeping the kicking team's pieces 260 units from the ball (`kickDR`) brought it to 55–58%, about where these runs bottom out. The conceding team kicks off, so this leaves a small catch-up edge (an Assumption that it reads as fair; switch random restarts off for strict balance). The AI's formation switch after a goal is skipped when restarts are random (positions come from the restart, not the formation).
+
 ## v0.3 (2026-12-21): Phases 3–6
 
 ### Fixed: kick-off balance

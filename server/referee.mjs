@@ -10,9 +10,10 @@ import { PHYSICS_VERSION } from '../src/config.js';
 const MAX_SIM_STEPS = 120 * 4 * 12;   // 12 s of simulated time: far beyond any real flick
 export const PROTOCOL = 1;
 
-export function createRoom({ size = 5, rules = 'arcade', length = 'ft3', names = ['Home', 'Away'], formations, first = 0 } = {}) {
-  const opts = { size, rules, length, mode: 'online', controllers: ['human', 'human'], names, colours: ['#D65B54', '#6EA6DB'], formations, first };
-  return { protocol: PROTOCOL, physics: PHYSICS_VERSION, opts, s: createMatch(opts), log: [], seq: 0 };
+export function createRoom({ size = 5, rules = 'arcade', length = 'ft3', names = ['Home', 'Away'], formations, first = 0, restart = 'random', seed } = {}) {
+  const opts = { size, rules, length, restart, seed, mode: 'online', controllers: ['human', 'human'], names, colours: ['#D65B54', '#6EA6DB'], formations, first };
+  const s = createMatch(opts);
+  return { protocol: PROTOCOL, physics: PHYSICS_VERSION, opts: s.opts, s, log: [], seq: 0 };   // s.opts carries the seed, so replays rebuild the same restarts
 }
 
 // A move from a client. seq must be the room's current seq (stops replays and double sends).

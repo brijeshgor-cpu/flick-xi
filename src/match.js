@@ -2,6 +2,9 @@
 import { FORMATS, FORMATIONS, DEFAULT_FORMATION, MAT, ATTR, NEUTRAL, MATCH_LENGTHS } from './config.js';
 import { makeWorld, addBody, flick, step, snapshot, restore } from './physics.js';
 
+// Seeded random numbers (mulberry32), local so the match engine has no other dependency.
+function rand(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
 export function newStats() {
   return { goals: 0, ownGoals: 0, shots: 0, onTarget: 0, passes: 0, interceptions: 0, reboundShots: 0, reboundGoals: 0,
     flicks: 0, powerSum: 0, bonus: 0, possTurns: 0, turns: 0, streak: 0, bestStreak: 0, forfeits: 0, gifted: 0 };
@@ -14,7 +17,8 @@ function pieceBody(opts, fmt, p, t, x, y) {
 }
 
 // kick: team kicking off (null for no kick-off layout). opts.layout places everything explicitly (Daily Finish, penalties).
-export function buildWorld(opts, formations, kick = null) {
+// restartN > 0 with opts.restart === 'random': a restart after a goal with randomly placed outfield pieces.
+export function buildWorld(opts, formations, kick = null, restartN = 0) {
   const fmt = FORMATS[opts.size];
   const w = makeWorld(fmt);
   if (opts.layout) {
@@ -33,18 +37,41 @@ export function buildWorld(opts, formations, kick = null) {
     }
   }
   addBody(w, { x: fmt.W / 2, y: fmt.H / 2, r: fmt.ballR, m: MAT.ball.m, k: MAT.ball.k, mu: MAT.ball.mu, team: -1 });
-  if (kick != null && !opts.custom) kickoffLayout(w, fmt, kick);
+  if (restartN > 0 && opts.restart === 'random' && !opts.custom) randomLayout(w, fmt, rand((opts.seed || 1) + restartN * 7919));
+  if (kick != null && !opts.custom) kickoffLayout(w, fmt, kick, restartN > 0 && opts.restart === 'random' && fmt.kickDR ? fmt.kickDR : fmt.kickD);
   return w;
+}
+
+// Random restart: one random arrangement of the outfield pieces in the home half (outside the box, no overlaps),
+// mirrored for the away team, so both sides get the same shape. Keepers stay in goal.
+function randomLayout(w, fmt, R) {
+  const home = w.bodies.filter(b => b.team === 0 && b.role !== 'GK');
+  const r = Math.max(...home.map(b => b.r)), placed = [];
+  const y0 = fmt.H / 2 + r + 4, y1 = fmt.H - fmt.boxH - r - 6;
+  const keeper = w.bodies.find(b => b.team === 0 && b.role === 'GK');
+  const deepY = y0 + (y1 - y0) * (fmt.deepFrom ?? 0.5);   // the first piece always starts deep, so nobody restarts with an empty defence
+  home.forEach((b, k) => {
+    let x, y, ok = false;
+    const lo = k === 0 ? deepY : y0;
+    for (let i = 0; i < 400 && !ok; i++) {
+      x = r + 2 + R() * (fmt.W - 2 * r - 4); y = lo + R() * (y1 - lo);
+      ok = placed.every(([px, py]) => Math.hypot(px - x, py - y) >= 2 * r + 8) && (!keeper || Math.hypot(keeper.x - x, keeper.y - y) >= r + keeper.r + 8);
+    }
+    placed.push([x, y]);
+  });
+  const away = w.bodies.filter(b => b.team === 1 && b.role !== 'GK');
+  home.forEach((b, i) => { b.x = placed[i][0]; b.y = placed[i][1]; });
+  away.forEach((b, i) => { const p = placed[i % placed.length]; b.x = fmt.W - p[0]; b.y = fmt.H - p[1]; });
 }
 
 // Kick-off fairness: each side's outfield pieces start at least a set distance from the ball (fmt.kickD:
 // [kicking team, receiving team]), tuned per format by simulation so the kicking-off side scores the next goal
 // about half the time.
-function kickoffLayout(w, fmt, kick) {
+function kickoffLayout(w, fmt, kick, kickD = fmt.kickD) {
   const ball = w.ball;
   for (const p of w.bodies) {
     if (p.team === -1 || p.role === 'GK') continue;
-    const D = fmt.kickD[p.team === kick ? 0 : 1];
+    const D = kickD[p.team === kick ? 0 : 1];
     let dx = p.x - ball.x, dy = p.y - ball.y, d = Math.hypot(dx, dy);
     if (d >= D) continue;
     if (d < 1) { dx = 0; dy = p.team === 0 ? 1 : -1; d = 1; }
@@ -55,24 +82,38 @@ function kickoffLayout(w, fmt, kick) {
       ny = lim; nx = ball.x + (dx >= 0 ? xx : -xx);
     }
     p.x = Math.max(p.r, Math.min(fmt.W - p.r, nx)); p.y = ny;
+    // never pushed into its own box (the box limit allows only the keeper and one piece there)
+    const bx0 = (fmt.W - fmt.boxW) / 2 - p.r, bx1 = (fmt.W + fmt.boxW) / 2 + p.r;
+    if (p.x > bx0 && p.x < bx1) p.y = p.team === 0 ? Math.min(p.y, fmt.H - fmt.boxH - p.r - 6) : Math.max(p.y, fmt.boxH + p.r + 6);
   }
-  for (const p of w.bodies) if (p.team !== -1) {
-    for (let i = 0; i < 30 && w.bodies.some(b => b !== p && Math.hypot(b.x - p.x, b.y - p.y) < b.r + p.r + 1); i++) {
-      p.x = Math.max(p.r, Math.min(fmt.W - p.r, p.x + (p.x < fmt.W / 2 ? -1 : 1) * p.r * 0.5));
+  // settle overlaps: move a piece to the nearest legal free spot (own half, outside its own box, inside the walls)
+  const legal = (p, x, y) => {
+    if (x < p.r || x > fmt.W - p.r) return false;
+    if (p.team === 0 ? y < fmt.H / 2 + p.r + 2 || y > fmt.H - p.r : y > fmt.H / 2 - p.r - 2 || y < p.r) return false;
+    if (p.role !== 'GK') { const bx0 = (fmt.W - fmt.boxW) / 2 - p.r, bx1 = (fmt.W + fmt.boxW) / 2 + p.r; if (x > bx0 && x < bx1 && (p.team === 0 ? y > fmt.H - fmt.boxH - p.r - 6 : y < fmt.boxH + p.r + 6)) return false; }
+    return w.bodies.every(b => b === p || Math.hypot(b.x - x, b.y - y) >= b.r + p.r + 2);
+  };
+  for (const p of w.bodies) {
+    if (p.team === -1 || legal(p, p.x, p.y)) continue;
+    let done = false;
+    for (let k = 1; k <= 30 && !done; k++) for (let j = 0; j < 16 && !done; j++) {
+      const a = j * Math.PI / 8, x = p.x + Math.cos(a) * k * p.r * 0.4, y = p.y + Math.sin(a) * k * p.r * 0.4;
+      if (legal(p, x, y)) { p.x = x; p.y = y; done = true; }
     }
   }
 }
 
 export function createMatch(opts) {
   const o = { size: 5, rules: 'arcade', length: 'ft3', mode: 'quick', controllers: ['human', 'ai'], difficulty: 2,
-    names: ['FC27', 'Opponent'], colours: ['#D65B54', '#6EA6DB'], first: 0, ...opts };
+    names: ['FC27', 'Opponent'], colours: ['#D65B54', '#6EA6DB'], first: 0, restart: 'random', ...opts };
+  if (o.seed == null) o.seed = Math.floor(Math.random() * 1e9);
   o.formations = o.formations || [DEFAULT_FORMATION[o.size], DEFAULT_FORMATION[o.size]];
   const len = MATCH_LENGTHS[o.length] || MATCH_LENGTHS.ft3;
   const s = {
     opts: o, len, fmt: FORMATS[o.size], w: buildWorld(o, o.formations, o.mode === 'training' ? null : o.first),
     score: [0, 0], turn: o.first, kick: o.first, flicksUsed: 0, turnFlicks: 1,
     bonusNext: [0, 0], seqBonusUsed: false, phase: 'aim', stats: [newStats(), newStats()],
-    log: [], clock: 0, over: false, result: null, msg: '', lastOut: null, goalsLog: [],
+    log: [], clock: 0, over: false, result: null, msg: '', lastOut: null, goalsLog: [], restarts: 0,
   };
   return s;
 }
@@ -205,7 +246,8 @@ export function resolve(s) {
     if (!training && checkEnd(s) && finish(s)) return out;
     // conceding team kicks off; formations may have changed
     s.turn = training ? 0 : 1 - ben; s.kick = s.turn;
-    s.w = buildWorld(s.opts, s.opts.formations, training ? null : s.turn);
+    if (!training) s.restarts = (s.restarts || 0) + 1;
+    s.w = buildWorld(s.opts, s.opts.formations, training ? null : s.turn, training ? 0 : s.restarts);
     s.turnFlicks = 1; s.seqBonusUsed = false; s.bonusNext = [0, 0];
     s.phase = 'aim';
     return out;
@@ -305,13 +347,13 @@ function freeSpot(w, self, x, y) {
 }
 
 export function serialize(s) {
-  const { opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len } = s;
-  return { v: 1, opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len, pos: snapshot(s.w) };
+  const { opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len, restarts } = s;
+  return { v: 1, opts, score, turn, kick, flicksUsed, turnFlicks, bonusNext, seqBonusUsed, stats, clock, goalsLog, golden, len, restarts, pos: snapshot(s.w) };
 }
 export function deserialize(d) {
   const s = createMatch(d.opts);
   Object.assign(s, { score: d.score, turn: d.turn, kick: d.kick, flicksUsed: d.flicksUsed, turnFlicks: d.turnFlicks,
-    bonusNext: d.bonusNext, seqBonusUsed: d.seqBonusUsed, stats: d.stats, clock: d.clock, goalsLog: d.goalsLog || [], golden: !!d.golden });
+    bonusNext: d.bonusNext, seqBonusUsed: d.seqBonusUsed, stats: d.stats, clock: d.clock, goalsLog: d.goalsLog || [], golden: !!d.golden, restarts: d.restarts || 0 });
   if (d.len) s.len = d.len;
   restore(s.w, d.pos);
   return s;

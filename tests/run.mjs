@@ -355,5 +355,39 @@ t('referee: a replayed log reaches the same state hash', () => {
   ok(REF.stateHash(again) === REF.stateHash(room), 'hash');
 });
 
+
+console.log('Random restarts');
+const goalFor = (s, team) => { s.w.goal = team; s.w.events = []; s.w.ball.x = s.w.W / 2; s.w.ball.y = team === 0 ? -20 : s.w.H + 20; s.phase = 'sim'; s.turn = 1 - team; return resolve(s); };
+t('after a goal: random, mirrored, own half, outside the box, no overlaps, keepers in goal', () => {
+  for (const size of [3, 5]) for (let k = 0; k < 20; k++) {
+    const s = createMatch({ size, seed: 100 + k, length: 'ft5' }), f = FORMATS[size];
+    const before = s.w.bodies.map(b => [b.x, b.y]);
+    goalFor(s, k % 2);
+    const w = s.w, home = w.bodies.filter(b => b.team === 0 && b.role !== 'GK'), away = w.bodies.filter(b => b.team === 1 && b.role !== 'GK');
+    ok(w.bodies.some((b, i) => Math.hypot(b.x - before[i][0], b.y - before[i][1]) > 5), 'moved');
+    for (const b of w.bodies.filter(b => b.team !== -1)) {
+      if (b.role === 'GK') { ok(b.team === 0 ? b.y > f.H - f.boxH : b.y < f.boxH, 'keeper in goal'); continue; }
+      ok(b.team === 0 ? b.y > f.H / 2 : b.y < f.H / 2, 'own half'); ok(!inBox(s, b), 'outside own box');
+    }
+    noOverlap(w); inside(w);
+    ok(Math.abs(w.ball.x - f.W / 2) < 1 && Math.abs(w.ball.y - f.H / 2) < 1, 'ball on the spot');
+  }
+});
+t('random restarts differ goal to goal and survive save/resume', () => {
+  const s = createMatch({ size: 5, seed: 7, length: 'ft5' });
+  goalFor(s, 0); const a = s.w.bodies.map(b => b.x.toFixed(1)).join();
+  goalFor(s, 1); const b = s.w.bodies.map(b => b.x.toFixed(1)).join();
+  ok(a !== b, 'second restart differs');
+  const d = deserialize(JSON.parse(JSON.stringify(serialize(s))));
+  ok(d.restarts === 2 && d.w.bodies.map(b => b.x.toFixed(1)).join() === b, 'resumed');
+  const again = buildWorld(s.opts, s.opts.formations, s.turn, 2);
+  ok(again.bodies.map(b => b.x.toFixed(1)).join() === b, 'same seed, same layout');
+});
+t('restart: formation option keeps the formation after goals', () => {
+  const s = createMatch({ size: 3, seed: 7, restart: 'formation', first: 0 }), ref = createMatch({ size: 3, seed: 7, restart: 'formation', first: 1 });
+  goalFor(s, 0);   // team 1 kicks off
+  ok(s.w.bodies.map(b => b.x.toFixed(1)).join() === ref.w.bodies.map(b => b.x.toFixed(1)).join(), 'formation layout');
+});
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

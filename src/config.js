@@ -15,6 +15,7 @@ export const FORMATS = {
     pullMax: 150,                   // pull distance for full power
     boxLimit: 1,                    // outfield pieces allowed to rest in own goal area
     kickD: [70, 130],               // kick-off: min distance from the ball [kicking team, receiving team]
+    kickDR: [260, 60],              // the same after a random restart (tuned separately, see CHANGELOG v0.4)
     penSpot: 1.0,                   // penalty spot distance as a share of the penalty area depth
   },
   5: {
@@ -27,6 +28,7 @@ export const FORMATS = {
     pullMax: 150,
     boxLimit: 1,
     kickD: [130, 74],
+    kickDR: [260, 60],
     penSpot: 0.75,
   },
 };

@@ -192,6 +192,7 @@ function settingsSheet() {
   const tg = (k, l) => `<label class="tg"><span>${l}</span><input type="checkbox" data-pref="${k}" ${P[k] ? 'checked' : ''}></label>`;
   openSheet(`${head('Settings')}
     <h3>Appearance</h3>${seg('theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], P.theme)}
+    <h3>Gameplay</h3>${tg('randomRestart', 'Random restarts after a goal')}<p class="note">After each goal both teams get the same random shape (mirrored), keepers stay in goal and the kick-off spacing still applies. Off: back to your formation. Applies from the next match.</p>
     <h3>Feedback</h3>${tg('sound', 'Sound')}${tg('haptics', 'Haptics (where supported)')}${tg('motion', 'Decorative animation')}
     <h3>Your club</h3><input type="text" id="club" maxlength="20" value="${esc(P.club)}" aria-label="Club name">
     <h3>Locker: pitch</h3><div class="locker" data-lock="pitch">${PITCHES.map(x => { const ok = isUnlocked(x, PROG()); return `<button data-v="${x.id}" class="${curPitch().id === x.id ? 'on' : ''}" ${ok ? '' : 'disabled'} aria-label="${esc(x.t)}${ok ? '' : ': locked, ' + esc(x.hint)}"><i style="background:linear-gradient(90deg,${x.grass} 50%,${x.stripe} 50%);border-color:${x.line}"></i><b>${esc(x.t)}</b><span>${ok ? '' : '🔒 ' + esc(x.hint)}</span></button>`; }).join('')}</div>
@@ -228,6 +229,7 @@ function startMatch(mode, o, ctx = { kind: mode }) {
     size: o.size, rules: daily ? 'arcade' : o.rules, mode, length: solo ? 'f20' : o.length,
     difficulty: o.difficulty ?? P.difficulty, controllers: mode === 'local' ? ['human', 'human'] : solo ? ['human', 'none'] : ['human', 'ai'],
     names, colours, formations: [o.f0 || P.formation[o.size], aiForm], first: solo ? 0 : P.nextKick, knockout: !!o.knockout, ctx,
+    restart: P.randomRestart === false ? 'formation' : 'random',
   };
   if (training) opts.custom = [null, DRILLS[o.drill].away(o.size)];
   if (daily) opts.layout = o.layout;
@@ -346,7 +348,7 @@ function onResolved() {
     if (!M.over && M.opts.controllers[1] === 'ai') {
       const frac = M.len.flicks ? M.flicksUsed / M.len.flicks : M.len.seconds ? M.clock / M.len.seconds : 0;
       const nf = aiFormation(M.opts.size, M.opts.difficulty, M.score[1], M.score[0], frac);
-      if (nf !== M.opts.formations[1]) { M.opts.formations[1] = nf; M.w = buildWorld(M.opts, M.opts.formations, M.turn); toast(`${M.opts.names[1]} switch to ${nf}`); }
+      if (nf !== M.opts.formations[1] && M.opts.restart !== 'random') { M.opts.formations[1] = nf; M.w = buildWorld(M.opts, M.opts.formations, M.turn, M.restarts); toast(`${M.opts.names[1]} switch to ${nf}`); }
     }
     M.atKickoff = true;
   } else if (M.msg) toast(M.msg);
@@ -422,7 +424,7 @@ function pauseSheet() {
       const b = e.target.closest('button'); if (!b) return; const t = +g.dataset.team;
       M.opts.formations[t] = b.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
       if (t === 0 && M.opts.mode !== 'local') { P.formation[M.opts.size] = b.dataset.v; store.save(); }
-      if (M.atKickoff && M.phase === 'aim') { M.w = buildWorld(M.opts, M.opts.formations, isTraining(M) ? null : M.turn); sel = null; }
+      if (M.atKickoff && M.phase === 'aim' && !(M.opts.restart === 'random' && M.restarts > 0)) { M.w = buildWorld(M.opts, M.opts.formations, isTraining(M) ? null : M.turn); sel = null; }
     }));
     $('resume').addEventListener('click', resume);
     $('restart').addEventListener('click', () => {

@@ -13,6 +13,7 @@
 | 3-a-side and 5-a-side, balanced separately (pitch, disc size, goal width, box, kick-off spacing) | Done |
 | All formations: 3v3 `1-1`, `2-0`, `0-2`; 5v5 `2-1-1`, `1-2-1`, `1-1-2`, `3-0-1`, `2-0-2`, `0-3-1` | Done |
 | Custom deterministic physics (fixed 1/120 s step × 4 substeps), interpolated rendering | Done |
+| Random restarts after each goal (mirrored for fairness, seeded so replays match; switchable) | Done |
 | Arcade and Tactical rules, AI Beginner → Legendary (search runs in a Web Worker) | Done |
 | Quick Match, Local Multiplayer, Training Ground | Done |
 | **Career:** five divisions of ten clubs, 18-match double round robin, promotion and relegation, a cup each season, history, trophies; separate 3v3 and 5v5 saves | Done |
@@ -47,7 +48,7 @@ The physics, match and AI modules run headless in Node, which is how the tests, 
 
 ## Tests
 ```
-node tests/run.mjs        # 51 unit, rule, mode and referee tests
+node tests/run.mjs        # 54 unit, rule, mode and referee tests
 node tests/sim.mjs        # AI-vs-AI balancing (≈ 10 min); `quick` for a short run
 ```
 Results and balancing decisions: `docs/CHANGELOG.md`; raw numbers: `docs/sim-results.json`.

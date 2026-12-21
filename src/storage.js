@@ -3,7 +3,7 @@ const KEY = 'flickxi.v1';
 const DEF = {
   prefs: { size: 5, rules: 'arcade', difficulty: 1, length: 'ft3', formation: { 3: '1-1', 5: '2-1-1' },
     club: 'FC27', colours: ['#D65B54', '#6EA6DB'], theme: 'auto', sound: true, haptics: true, motion: true, preview: true, nextKick: 0,
-    pitch: 'classic', disc: 'rings' },
+    pitch: 'classic', disc: 'rings', randomRestart: true },
   records: {}, active: null,
   careers: {},                                   // per team size
   survival: { 3: { best: 0, run: 0 }, 5: { best: 0, run: 0 } },
