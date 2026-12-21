@@ -1,1 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#111A21"/><circle cx="60" cy="60" r="46" fill="#275B49"/><line x1="14" y1="60" x2="106" y2="60" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="60" cy="60" r="16" fill="none" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="45" cy="80" r="13" fill="#D65B54" stroke="#EBA6A1" stroke-width="2.5"/><circle cx="76" cy="40" r="13" fill="#6EA6DB" stroke="#B4D2EC" stroke-width="2.5"/><circle cx="61" cy="60" r="6" fill="#F4F5F2"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="58%" r="75%"><stop offset="0" stop-color="#2F6B56"/><stop offset="1" stop-color="#1C4637"/></radialGradient>
+    <radialGradient id="red" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#E77A73"/><stop offset="1" stop-color="#C44A43"/></radialGradient>
+    <radialGradient id="ballg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE2DE"/></radialGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#06110D" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#g)"/>
+  <g fill="#FFFFFF" opacity=".045"><rect x="0" width="64" height="512"/><rect x="128" width="64" height="512"/><rect x="256" width="64" height="512"/><rect x="384" width="64" height="512"/></g>
+  <!-- goal and box -->
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="#0E161C"/>
+  <g stroke="#B9D3C1" stroke-opacity=".28" stroke-width="3"><path d="M168 0v60M190 0v60M212 0v60M234 0v60M256 0v60M278 0v60M300 0v60M322 0v60M344 0v60M150 20h212M150 42h212"/></g>
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="none" stroke="#F1F4F2" stroke-width="9"/>
+  <path d="M96 64v86h320V64" fill="none" stroke="#B9D3C1" stroke-opacity=".55" stroke-width="7"/>
+  <!-- flick path: disc -> ball -> goal on one line -->
+  <path d="M206 300 L238 218" stroke="#EAC781" stroke-width="15" stroke-linecap="round" stroke-dasharray="1 28"/>
+  <path d="M266 150 L290 82" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round"/>
+  <path d="M268 98 L292 76 L306 106" fill="none" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ball -->
+  <g filter="url(#sh)"><circle cx="252" cy="184" r="34" fill="url(#ballg)"/></g>
+  <path d="M252 166 l17 12 -6.5 20 h-21 l-6.5 -20z" fill="#1C252C"/>
+  <!-- disc -->
+  <g filter="url(#sh)"><circle cx="186" cy="374" r="100" fill="url(#red)"/></g>
+  <circle cx="186" cy="374" r="94" fill="none" stroke="#F3B9B4" stroke-width="12"/>
+  <circle cx="186" cy="374" r="67" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="5"/>
+  <text x="186" y="374" dy=".35em" text-anchor="middle" font-family="Inter Tight, Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="86" fill="#FFFFFF" letter-spacing="2">XI</text>
+</svg>
