@@ -30,8 +30,9 @@ export function draw(view, w, o) {
   const { ctx, dpr, s, ox, oy } = view, f = w.fmt;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, view.canvas.width, view.canvas.height);
-  ctx.drawImage(pitchLayer(view, w, o.pitch || PITCH), 0, 0);              // static pitch, drawn once per resize
-  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+  const [sx, sy] = o.shake || [0, 0];                                     // screen shake, CSS px
+  ctx.drawImage(pitchLayer(view, w, o.pitch || PITCH), dpr * sx, dpr * sy); // static pitch, drawn once per resize
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (ox + sx), dpr * (oy + sy));
   drawGoals(ctx, w, o);
   if (o.trail) drawTrail(ctx, o.trail, w.ball.r);
   // turn glow under the pieces that may move
@@ -46,6 +47,13 @@ export function draw(view, w, o) {
   ball(ctx, w.ball);
   if (o.sel != null) selection(ctx, w.bodies[o.sel], o);
   if (o.aim) aim(ctx, w, o.aim, o);
+  if (o.rings) for (const r of o.rings) {                                 // impact and celebration rings
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 7); ctx.lineWidth = r.wd; ctx.strokeStyle = r.c; ctx.globalAlpha = r.a; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  if (o.confetti) for (const p of o.confetti) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.min(1, p.life * 2.5);
+    ctx.fillStyle = p.c; ctx.fillRect(-p.sz / 2, -p.sz / 4, p.sz, p.sz / 2); ctx.restore();
+  }
 }
 
 function drawPitch(ctx, w, P = PITCH) {

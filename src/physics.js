@@ -124,7 +124,7 @@ function collide(w) {
         if (disc.spin) { ball.curl = disc.spin * 0.6; disc.spin = 0; }
         w.events.push({ type: 'touch', t: w.t, id: disc.id, team: disc.team, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy, imp: -vn });
       } else {
-        w.events.push({ type: 'hit', t: w.t, a: a.id, b: b.id, imp: -vn });
+        w.events.push({ type: 'hit', t: w.t, a: a.id, b: b.id, imp: -vn, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
       }
     }
   }
@@ -139,7 +139,7 @@ function collide(w) {
       const vn = b.vx * nx + b.vy * ny;
       if (vn < 0) {
         b.vx -= (1 + MAT.ePost) * vn * nx; b.vy -= (1 + MAT.ePost) * vn * ny;
-        w.events.push({ type: 'post', t: w.t, id: b.id, imp: -vn });
+        w.events.push({ type: 'post', t: w.t, id: b.id, imp: -vn, x: p[0], y: p[1], ball: b.team === -1 });
       }
     }
   }

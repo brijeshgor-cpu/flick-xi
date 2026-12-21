@@ -26,6 +26,31 @@ let prev = null, prevW = null, trail = [];   // render interpolation between fix
 let CTX = { kind: 'quick' };   // what the current match belongs to: quick, local, training, career, cup, survival, pens, daily
 let DZ = null;                 // Daily Finish state: { pz, pr, practice, demo }
 let lastPower = 0;
+let shake = 0, shakeT = 0, rings = [], confetti = [], near = 0;   // juice: screen shake, impact rings, confetti, near-miss tracking
+function addShake(a) { if (!reduceMotion()) { shake = Math.max(shake, a); shakeT = 0; } }
+function ring(x, y, c, big = 1) { if (!reduceMotion()) rings.push({ x, y, r: 6, c, a: 0.7, wd: 3 * big, v: 260 * big, life: 0.45 }); }
+function celebrate(team) {
+  if (reduceMotion() || !M || !M.w) return;
+  const f = M.fmt, top = team === 0, y = top ? 0 : f.H, cols = [M.opts.colours[team], '#F4F5F6', '#EAC781'];
+  for (let i = 0; i < 70; i++) {
+    const a = (top ? Math.PI / 2 : -Math.PI / 2) + (Math.random() - 0.5) * 2.4, v = 220 + Math.random() * 520;
+    confetti.push({ x: f.W / 2 + (Math.random() - 0.5) * f.goalW, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, sz: 7 + Math.random() * 7, c: cols[i % 3], life: 1.1 + Math.random() * 0.6 });
+  }
+  ring(f.W / 2, y, M.opts.colours[team], 2.2);
+}
+function stepFx(dt) {
+  shakeT += dt; if (shakeT > 0.28) shake = 0;
+  for (const r of rings) { r.r += r.v * dt; r.life -= dt; r.a = Math.max(0, r.life / 0.45 * 0.7); }
+  rings = rings.filter(r => r.life > 0);
+  for (const p of confetti) { const d = Math.exp(-2.6 * dt); p.vx *= d; p.vy *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= dt; }
+  confetti = confetti.filter(p => p.life > 0);
+}
+// Near miss: the ball ran close past a post, or along the goal line, without going in.
+function trackNear() {
+  const w = M.w, b = w.ball, f = M.fmt;
+  const mouth = Math.abs(b.x - f.W / 2) - f.goalW / 2;
+  if ((b.y < b.r * 4 || b.y > f.H - b.r * 4) && mouth < b.r * 4) near = Math.max(near, mouth < 0 ? 2 : 1);
+}
 const D = () => store.load();
 const PROG = () => D().prog;
 const isPens = () => M && M.kind === 'pens';
@@ -335,6 +360,8 @@ function fire(id, angle, power) {
 }
 
 function onResolved() {
+  if (near && M.w.goal < 0) { sfx.ooh(near); if (near === 2 && !isPens()) toast('So close!'); }
+  near = 0;
   if (isPens()) return penResolved();
   if (isDaily()) return dailyResolved();
   const prevScore = M.score.slice();
@@ -507,7 +534,7 @@ function updatePill() {
   else txt = `${o.mode === 'local' ? o.names[M.turn] + "'s turn" : 'Your turn'} · ${Math.ceil(turnLeft)}s`;
   if (p.textContent !== txt) p.textContent = txt;
   p.classList.toggle('urgent', isHumanTurn() && (M.phase === 'aim' || M.phase === 'keeper' || M.phase === 'shoot') && turnLeft < 5 && !noClock());
-  const hint = isPens() ? (!isHumanTurn() || M.phase === 'sim' ? '' : M.phase === 'keeper' ? 'Pull back from your keeper and release to dive. The taker never sees it.' : 'Pull back, aim and release.')
+  const hint = isPens() ? (!isHumanTurn() || M.phase === 'sim' ? '' : M.phase === 'keeper' ? 'Pull back from your keeper: the direction picks the side, the distance how far to dive. The taker never sees it.' : 'Pull back, aim and release.')
     : isDaily() && DZ.demo ? 'Watching a solution found by the physics check.'
     : !isHumanTurn() || M.phase !== 'aim' ? '' : drag ? 'Release to flick · back to the disc cancels' : sel != null ? 'Pull back from the disc and release.' : 'Pull back, aim and release.';
   if ($('hint').textContent !== hint) $('hint').textContent = hint;
@@ -622,6 +649,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now; time += dt;
   if (M && $('match').classList.contains('on')) {
     if (!paused) tick(dt);
+    stepFx(dt);
     if (netJiggle) { netJiggle.t += dt; if (netJiggle.t > 0.7) netJiggle = null; }
     fit(view, M.fmt);
     updatePreview();
@@ -646,6 +674,8 @@ function frame(now) {
       colours: M.opts.colours, sel: hold ? null : sel, aim: hold ? null : showAim, time, reduce: reduceMotion(), preview,
       turnTeam: aimPhase ? M.turn : null, showTurn: aimPhase && sel == null && isHumanTurn(),
       netJiggle: reduceMotion() ? null : netJiggle, pitch: curPitch(), disc: curDisc(),
+      shake: shake ? [(Math.random() - 0.5) * 2 * shake * (1 - shakeT / 0.28), (Math.random() - 0.5) * 2 * shake * (1 - shakeT / 0.28)] : null,
+      rings: rings.length ? rings : null, confetti: confetti.length ? confetti : null,
     });
     if (saved) M.w.bodies.forEach((b, i) => { b.x = saved[i][0]; b.y = saved[i][1]; b.rot = saved[i][2]; });
   }
@@ -664,7 +694,7 @@ function tick(dt) {
       acc -= STEP;
       prevW = M.w; prev = M.w.bodies.map(b => [b.x, b.y, b.rot]);
       const done = isPens() ? PEN.simStep(M) : simStep(M);
-      playEvents();
+      playEvents(); trackNear();
       if (done) { acc = 0; prev = null; trail = []; onResolved(); break; }
     }
   } else if (canAim()) {
@@ -693,10 +723,10 @@ function playEvents() {
   for (; evIdx < ev.length; evIdx++) {
     const e = ev[evIdx];
     if (e.type === 'touch') sfx.ball(e.imp);
-    else if (e.type === 'hit') sfx.hit(e.imp);
-    else if (e.type === 'post') sfx.post();
+    else if (e.type === 'hit') { sfx.hit(e.imp); if (e.imp > 1100) { sfx.thud(e.imp); addShake(Math.min(7, e.imp / 260)); if (e.x != null) ring(e.x, e.y, 'rgba(244,245,246,0.9)'); } }
+    else if (e.type === 'post') { sfx.post(); if (e.ball) near = 2; addShake(e.ball ? 4 : 2); if (e.x != null) ring(e.x, e.y, '#EAC781', 1.3); }
     else if (e.type === 'wall' && time - lastWallSfx > 0.05) { lastWallSfx = time; sfx.wall(e.imp); }
-    else if (e.type === 'goal') { sfx.goal(); netJiggle = { top: e.team === 0, t: 0 }; }
+    else if (e.type === 'goal') { sfx.goal(); netJiggle = { top: e.team === 0, t: 0 }; addShake(9); celebrate(e.team); near = 0; }
   }
 }
 
@@ -890,7 +920,7 @@ function survAfter(winner) {
 function pensSheet() {
   const o = { size: P.size, opp: P.difficulty };
   const draw = () => openSheet(`${head('Penalty Shootout')}
-    <p class="note">Best of five, then sudden death. Keepers choose a dive first, hidden; then the taker shoots and both move at the same moment. The computer never sees your choice, and you never see its. As keeper, pick a side and dive with medium power: a full-power dive flies past the post.</p>
+    <p class="note">Best of five, then sudden death. Keepers choose a dive first, hidden; then the taker shoots and both move at the same moment. The computer never sees your choice, and you never see its. As keeper, pick a side and pull back further to dive further. Keepers react a moment late, so a shot tucked in the corner can beat even the right guess.</p>
     <h3>Team size</h3>${seg('size', [[3, '3-a-side'], [5, '5-a-side']], o.size)}
     <h3>Opponent</h3>${seg('opp', [...DIFFICULTIES.map((d, i) => [i, d]), ['local', 'Two players']], o.opp)}
     <button class="primary" id="go">Start the shootout</button>`, root => {

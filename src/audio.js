@@ -21,14 +21,28 @@ function noise(dur, vol = 0.12, hp = 1200) {
   f.type = 'highpass'; f.frequency.value = hp; g.gain.value = vol;
   src.buffer = buf; src.connect(f).connect(g).connect(ctx.destination); src.start();
 }
+// Crowd: band-passed noise with a swell (an "ooh" for a near miss, a roar for a goal).
+function crowd(dur, vol, freq, rise = 0.25) {
+  if (!on || !ctx) return;
+  const n = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const t = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t); f.frequency.linearRampToValueAtTime(freq * 0.8, t + dur); f.Q.value = 0.9;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * rise); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.buffer = buf; src.connect(f).connect(g).connect(ctx.destination); src.start(t); src.stop(t + dur + 0.02);
+}
 const buzz = ms => { if (haptics && navigator.vibrate) try { navigator.vibrate(ms); } catch {} };
 export const sfx = {
   flick(p) { noise(0.05, 0.08 + p * 0.1, 2200); tone(180 + p * 120, 0.06, 'triangle', 0.08); buzz(8); },
   ball(imp) { const v = Math.min(1, imp / 1500); tone(520 + v * 300, 0.05, 'triangle', 0.05 + v * 0.12); },
   hit(imp) { const v = Math.min(1, imp / 1500); tone(140 + v * 60, 0.07, 'sine', 0.04 + v * 0.1); },
-  post() { tone(1250, 0.25, 'sine', 0.12); tone(1870, 0.18, 'sine', 0.05); buzz(15); },
+  // the woodwork: a metallic ding from inharmonic partials with a long ring
+  post() { [[880, 0.13, 0.9], [2394, 0.06, 0.6], [4430, 0.03, 0.35], [1243, 0.05, 0.7]].forEach(([f, v, d]) => tone(f, d, 'sine', v)); noise(0.02, 0.08, 3000); buzz(15); },
+  ooh(big = 1) { crowd(1.1, 0.05 + 0.05 * big, 520, 0.3); },
+  roar() { crowd(2.2, 0.11, 700, 0.12); crowd(1.6, 0.05, 1400, 0.1); },
   wall(imp) { const v = Math.min(1, imp / 1500); noise(0.03, 0.03 + v * 0.05, 800); },
-  goal() { [523, 659, 784].forEach((f, i) => tone(f, 0.32, 'triangle', 0.12, 0, i * 0.08)); buzz([20, 40, 30]); },
+  goal() { [523, 659, 784].forEach((f, i) => tone(f, 0.32, 'triangle', 0.12, 0, i * 0.08)); crowd(2.2, 0.11, 700, 0.12); buzz([20, 40, 30]); },
+  thud(imp) { const v = Math.min(1, imp / 1500); tone(70 + v * 30, 0.12, 'sine', 0.08 + v * 0.1, -20); },
   whistle() { tone(2300, 0.18, 'square', 0.04, -80); tone(2300, 0.45, 'square', 0.04, -120, 0.24); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.28, 'triangle', 0.1, 0, i * 0.1)); },
   tick() { tone(880, 0.04, 'sine', 0.04); },

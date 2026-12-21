@@ -268,20 +268,28 @@ t('keeper dive is clamped to the goal line', () => {
   const s = PEN.createShootout({ size: 5 });
   for (const a of [Math.PI / 2, -Math.PI / 2, 2, -2, 0.3]) { const d = PEN.clampDive(s, a); const off = Math.min(Math.abs(Math.atan2(Math.sin(d), Math.cos(d))), Math.abs(Math.atan2(Math.sin(d - Math.PI), Math.cos(d - Math.PI)))); ok(off <= PEN.KEEPER_CONE + 1e-9, 'angle ' + a); }
 });
-t('penalties are fair: guessing the side with a measured dive saves, guessing wrong concedes', () => {
+t('penalties are fair: guessing right saves often but not always, guessing wrong rarely saves', () => {
   for (const size of [3, 5]) {
-    let wrong = 0, right = 0, n = 0;
-    for (let k = 0; k < 24; k++) {
-      const s = PEN.createShootout({ size, first: k % 2 }), sh = PEN.aiShot(s, 3, 100 + k);
+    let right = 0, wrong = 0, n = 0;
+    for (let k = 0; k < 40; k++) {
+      const s = PEN.createShootout({ size, first: k % 2 }), sh = PEN.aiShot(s, 3, 300 + k);
       // a disc moving right of the ball's centre strikes its right side, so the ball goes left (and vice versa)
-      const ballLeft = Math.cos(sh.angle) > 0, sideAng = ballLeft ? Math.PI : 0;
+      const side = Math.cos(sh.angle) > 0 ? Math.PI : 0;
       n++;
-      if (PEN.trial(s, { angle: Math.PI - sideAng, power: 0.5 }, sh)) wrong++;
-      if (PEN.trial(s, { angle: sideAng, power: 0.5 }, sh)) right++;
+      if (!PEN.trial(s, { angle: side, power: 1 }, sh)) right++;
+      if (!PEN.trial(s, { angle: Math.PI - side, power: 1 }, sh)) wrong++;
     }
-    console.log(`       ${size}-a-side: right side ${n - right}/${n} saved, wrong side ${n - wrong}/${n} saved`);
-    ok(wrong >= n * 0.8, 'wrong-way dive should concede');
-    ok(right <= n * 0.3, 'right-way dive should usually save');
+    console.log(`       ${size}-a-side: right side saves ${right}/${n}, wrong side ${wrong}/${n}`);
+    ok(right >= n * 0.45 && right <= n * 0.8, 'right-side save rate out of 45-80%');
+    ok(wrong <= n * 0.3, 'wrong-side save rate above 30%');
+  }
+});
+t('a full-stretch dive never overshoots the post', () => {
+  for (const size of [3, 5]) {
+    const s = PEN.createShootout({ size }); PEN.setDive(s, 0, 1); PEN.shoot(s, -Math.PI / 2, 0);
+    let i = 0; while (!PEN.simStep(s) && i++ < 3000);
+    const k = s.w.bodies[s.keeperId], f = s.fmt;
+    ok(k.x - f.W / 2 <= f.goalW / 2, `${size}: keeper ended ${Math.round(k.x - f.W / 2)} from centre`);
   }
 });
 

@@ -2,11 +2,14 @@
 // shooter flicks, and both move at the same instant in the real physics. Neither side ever sees the other's choice.
 import { FORMATS, MAT } from './config.js';
 import { buildWorld, effectivePower } from './match.js';
-import { flick, step, cloneWorld, runToRest } from './physics.js';
+import { flick, step, cloneWorld, runToRest, speedFor } from './physics.js';
 import { rng } from './ai.js';
 
-export const KEEPER_MAX = 0.55;           // keeper's dive power cap (input 0..1 is scaled to this)
-export const KEEPER_CONE = 0.6;           // radians: the dive must stay within ~34° of the goal line
+export const KEEPER_CONE = 0.6;
+// Tuned in CHANGELOG v0.5 so a keeper who guesses the right side saves about 60-67%, not every time.
+export let KEEPER_REACH = { 3: 0.25, 5: 0.25 };   // furthest dive, as a share of half the goal width (power 1 = full stretch)
+export let KEEPER_DELAY = { 3: 0.11, 5: 0 };      // reaction: seconds after the taker starts (3v3's bigger keeper covers more)
+export function tune(o) { for (const z of [3, 5]) { if (o.reach != null) KEEPER_REACH[z] = o.reach; if (o.delay != null) KEEPER_DELAY[z] = o.delay; } }           // radians: the dive must stay within ~34° of the goal line
 
 export function createShootout(o) {
   const s = {
@@ -50,7 +53,7 @@ export function clampDive(s, angle) {
 
 export function setDive(s, angle, power) {
   if (s.phase !== 'keeper') return false;
-  s.dive = { angle: clampDive(s, angle), power: Math.max(0, Math.min(1, power)) * KEEPER_MAX };
+  s.dive = { angle: clampDive(s, angle), power: Math.max(0, Math.min(1, power)) };
   s.phase = 'shoot'; s.turn = s.shooter;
   return true;
 }
@@ -59,15 +62,29 @@ export function shoot(s, angle, power) {
   if (s.phase !== 'shoot') return false;
   const b = s.w.bodies[s.shooterId];
   flick(s.w, s.shooterId, angle, effectivePower(b, power), 0);
-  const k = s.w.bodies[s.keeperId], d = s.dive || { angle: 0, power: 0 };
-  k.vx = Math.cos(d.angle) * k.vmax * d.power; k.vy = Math.sin(d.angle) * k.vmax * d.power;
+  s.diveAt = KEEPER_DELAY[s.opts.size];           // the keeper reacts a moment after the taker starts (seconds of simulated time)
+  if (s.diveAt <= 0) launchKeeper(s);
   s.phase = 'sim'; s.shotPower = power;
   return true;
+}
+function launchKeeper(s) {
+  // power sets how far the keeper goes: up to KEEPER_REACH of half the goal, so a full-power dive never overshoots
+  const k = s.w.bodies[s.keeperId], d = s.dive || { angle: 0, power: 0 };
+  const v = d.power > 0 ? speedFor(d.power * KEEPER_REACH[s.opts.size] * s.fmt.goalW / 2, k.k, k.mu) : 0;
+  k.vx = Math.cos(d.angle) * v; k.vy = Math.sin(d.angle) * v;
+  if (k.vx || k.vy) s.w.moving = true;
+  s.diveAt = null;
+}
+// Step with the delayed dive. Used by the game, the AI checks and the tests, so all three agree.
+function stepPen(s) {
+  if (s.diveAt != null && s.w.t >= s.diveAt) launchKeeper(s);
+  const moving = step(s.w);
+  return moving || s.diveAt != null;
 }
 
 export function simStep(s) {
   if (s.phase !== 'sim') return true;
-  const moving = step(s.w);
+  const moving = stepPen(s);
   if (s.w.goal >= 0) { s.goalT = s.goalT ?? s.w.t; return !moving || s.w.t - s.goalT > 0.6; }
   return !moving;
 }
@@ -96,10 +113,9 @@ export const tally = s => s.kicks.map(k => k.filter(Boolean).length);
 
 // AI as keeper: picks a side without knowing the shot (it hasn't been chosen yet).
 export function aiDive(s, seed) {
-  const R = rng(seed), r = R();
-  const side = r < 0.42 ? 0 : r < 0.84 ? Math.PI : null;
-  if (side === null) return { angle: 0, power: 0 };
-  return { angle: side + (R() - 0.5) * 0.4, power: 0.5 + R() * 0.4 };   // medium dives: a full-power dive flies past the post
+  const R = rng(seed);
+  const side = R() < 0.5 ? 0 : Math.PI;          // always commits to a side: standing still rarely saves
+  return { angle: side + (R() - 0.5) * 0.2, power: 0.85 + R() * 0.15 };   // power is how far it dives
 }
 
 // AI as shooter: aims at a chosen spot in the goal with level-dependent error. It never reads s.dive.
@@ -135,6 +151,6 @@ export function trial(s, dive, shot) {
   const c = { ...s, w: cloneWorld(s.w), kicks: s.kicks.map(k => k.slice()) };
   setDive(c, dive.angle, dive.power);
   shoot(c, shot.angle, shot.power);
-  runToRest(c.w, true);
+  for (let i = 0; i < 4000 && stepPen(c); i++) if (c.w.goal >= 0) break;
   return c.w.goal === s.shooter;
 }

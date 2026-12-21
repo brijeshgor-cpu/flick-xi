@@ -1,5 +1,22 @@
 # Flick XI development changelog
 
+## v0.5 (2026-12-21): game feel and fair penalties
+
+### Game feel
+- **Goals:** confetti in the scorer's colours bursts from the net, a ring sweeps out, a short screen shake and a crowd roar under the chime.
+- **Near misses:** the crowd goes "ooh" when the ball runs close past a post or along the goal line; hitting the post adds "So close!".
+- **The woodwork:** a metallic ding (inharmonic partials with a long ring), a gold ring at the post and a small shake.
+- **Hard hits:** a low thud, a white impact ring and a shake scaled to the impact.
+- All motion effects are off with reduced motion. Hit and post events now carry their position (display only; outcomes unchanged).
+
+### Penalties rebalanced
+Before, a keeper who guessed the side and dived with medium power saved every time, and a full-power dive overshot the post.
+- **Dive power now sets how far the keeper goes**, up to a maximum reach (25% of half the goal), so full power never overshoots.
+- **Reaction time:** in 3-a-side the keeper moves 0.11 s after the taker starts (its bigger body already covers half of each side); 5-a-side reacts at once.
+- **Computer keeper** always picks a side at near full stretch (standing still saves 1% in 5-a-side).
+
+Against a level-3 taker (200 kicks each): right side saves 59% (3v3) and 67% (5v5); wrong side 21% and 0%; a human keeper guessing 50/50 saves 40% and 34%; the computer keeper saves 39% and 28%. Real football is about 25-30% saves, so this is still slightly keeper-friendly; a well-placed human shot in the corner beats even the right guess.
+
 ## v0.4 (2026-12-21): random restarts after a goal
 
 ### New

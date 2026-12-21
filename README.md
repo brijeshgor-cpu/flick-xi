@@ -48,7 +48,7 @@ The physics, match and AI modules run headless in Node, which is how the tests, 
 
 ## Tests
 ```
-node tests/run.mjs        # 54 unit, rule, mode and referee tests
+node tests/run.mjs        # 55 unit, rule, mode and referee tests
 node tests/sim.mjs        # AI-vs-AI balancing (≈ 10 min); `quick` for a short run
 ```
 Results and balancing decisions: `docs/CHANGELOG.md`; raw numbers: `docs/sim-results.json`.
