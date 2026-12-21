@@ -1,5 +1,11 @@
 # Flick XI development changelog
 
+## v0.6.1: home fits one phone screen
+
+- Tighter hero and Today cards; mode tiles show icon and name only on phones, so all six fit without scrolling.
+- Slimmer Resume card; the "Quick match" label hides while it shows. Fits 375×812 and up (iPhone SE still scrolls a little).
+- Service worker cache flickxi-v9.
+
 ## v0.6: modern home screen
 
 - New layout: top bar with crest, Statistics and Settings; a hero Quick Match card (size switch, settings line, Play).
