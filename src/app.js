@@ -439,7 +439,7 @@ function matchOver(winner, pens) {
   say(`Full time. ${n[0]} ${a}, ${n[1]} ${b}${how}. ${verdict}`);
   const s0 = summary(M, 0), s1 = summary(M, 1);
   const rows = [['Goals', 'goals'], ['Shots', 'shots'], ['On target', 'onTarget'], ['Shot accuracy %', 'accuracy'], ['Conversion %', 'conversion'], ['Successful passes', 'passes'], ['Interceptions', 'interceptions'], ['Rebound shots', 'reboundShots'], ['Possession turns %', 'possession'], ['Flicks', 'flicks'], ['Bonus flicks', 'bonus'], ['Average power %', 'avgPower'], ['Own goals', 'ownGoals'], ['Longest scoring run', 'bestStreak']];
-  const text = `Flick XI · ${M.opts.size}-a-side ${M.opts.rules}: ${n[0]} ${a}–${b} ${n[1]}${how}${M.opts.mode !== 'local' ? ` (${DIFFICULTIES[M.opts.difficulty]})` : ''}. Every flick counts.`;
+  const text = `Flick XI · ${M.opts.size}-a-side ${M.opts.rules}: ${n[0]} ${a}–${b} ${n[1]}${how}${M.opts.mode !== 'local' ? ` (${DIFFICULTIES[M.opts.difficulty]})` : ''}. Line it up. Let it fly.`;
   const achHTML = got.length ? `<div class="ach-new">${got.map(id => `<span>★ ${esc(ACHIEVEMENTS.find(x => x.id === id).t)}</span>`).join('')}</div>` : '';
   openSheet(`<div class="ft"><span class="k">FULL TIME${how ? esc(how.toUpperCase()) : ''}</span><div class="res">${esc(n[0])} ${a}–${b} ${esc(n[1])}</div><div class="verdict ${draw ? 'draw' : win ? 'win' : 'loss'}">${esc(verdict)}</div></div>
     ${achHTML}${extra}

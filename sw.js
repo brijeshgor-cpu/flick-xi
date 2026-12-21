@@ -1,5 +1,5 @@
 // Flick XI service worker: cache-first so the game plays offline after the first load.
-const C = 'flickxi-v7';
+const C = 'flickxi-v8';
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon-maskable-512.png',
   'src/app.js', 'src/ai.js', 'src/audio.js', 'src/config.js', 'src/match.js', 'src/physics.js', 'src/render.js', 'src/storage.js',
   'src/penalty.js', 'src/career.js', 'src/daily.js', 'src/progress.js', 'src/ai-worker.js'];

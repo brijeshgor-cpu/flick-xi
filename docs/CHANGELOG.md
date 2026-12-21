@@ -6,7 +6,8 @@
 - Resume card when a match is in progress, with the score.
 - "Today": Daily Finish status and streak, and your Career at a glance (or a start prompt).
 - "Play your way": six mode tiles (Multiplayer, Cup, Survival, Penalties, Training, All modes).
-- Works in light and dark, phone and desktop; service worker cache flickxi-v7.
+- Works in light and dark, phone and desktop; service worker cache flickxi-v8.
+- New tagline: "Line it up. Let it fly." (home, share text, README).
 
 ## v0.5 (2026-12-21): game feel and fair penalties
 

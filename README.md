@@ -1,6 +1,6 @@
 # Flick XI
 
-*Every flick counts.* A mobile-first, physics-based tabletop football game in plain HTML, CSS and JavaScript (Canvas 2D, ES modules, no build step, no dependencies).
+*Line it up. Let it fly.* A mobile-first, physics-based tabletop football game in plain HTML, CSS and JavaScript (Canvas 2D, ES modules, no build step, no dependencies).
 
 ## Play
 - Open `index.html` through any static server (`python3 -m http.server` in this folder), or GitHub Pages. ES modules don't load from `file://`.
