@@ -20,18 +20,85 @@
 <div id="app">
   <section id="home" class="screen on">
     <div class="home-in">
-      <div class="mark" aria-hidden="true">
-        <svg viewBox="0 0 120 120" width="96" height="96"><circle cx="60" cy="60" r="56" fill="#275B49"/><circle cx="60" cy="60" r="56" fill="none" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><line x1="4" y1="60" x2="116" y2="60" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="60" cy="60" r="20" fill="none" stroke="#B9D3C1" stroke-width="3" opacity=".7"/><circle cx="42" cy="84" r="15" fill="#D65B54" stroke="#EBA6A1" stroke-width="2.5"/><circle cx="80" cy="36" r="15" fill="#6EA6DB" stroke="#B4D2EC" stroke-width="2.5"/><circle cx="62" cy="60" r="7" fill="#F4F5F2"/><path d="M44 81 L56 66" stroke="#EAC781" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 4"/></svg>
-      </div>
-      <h1>FLICK XI</h1>
-      <p class="tag">Every flick counts.</p>
-      <div class="seg big" id="sizeSeg" role="radiogroup" aria-label="Team size">
-        <button data-size="3" role="radio">3-a-side</button><button data-size="5" role="radio">5-a-side</button>
-      </div>
-      <button id="playBtn" class="primary">Play</button>
-      <p class="quick" id="quickLine"></p>
-      <button id="resumeBtn" class="ghost" hidden>Resume match</button>
-      <nav class="menu" id="homeMenu"></nav>
+      <header class="hbar">
+        <div class="brand"><span class="crest"><svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true">
+  <defs>
+    <radialGradient id="cg" cx="50%" cy="58%" r="75%"><stop offset="0" stop-color="#2F6B56"/><stop offset="1" stop-color="#1C4637"/></radialGradient>
+    <radialGradient id="cred" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#E77A73"/><stop offset="1" stop-color="#C44A43"/></radialGradient>
+    <radialGradient id="cballg" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE2DE"/></radialGradient>
+    <filter id="csh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#06110D" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#cg)"/>
+  <g fill="#FFFFFF" opacity=".045"><rect x="0" width="64" height="512"/><rect x="128" width="64" height="512"/><rect x="256" width="64" height="512"/><rect x="384" width="64" height="512"/></g>
+  <!-- goal and box -->
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="#0E161C"/>
+  <g stroke="#B9D3C1" stroke-opacity=".28" stroke-width="3"><path d="M168 0v60M190 0v60M212 0v60M234 0v60M256 0v60M278 0v60M300 0v60M322 0v60M344 0v60M150 20h212M150 42h212"/></g>
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="none" stroke="#F1F4F2" stroke-width="9"/>
+  <path d="M96 64v86h320V64" fill="none" stroke="#B9D3C1" stroke-opacity=".55" stroke-width="7"/>
+  <!-- flick path: disc -> ball -> goal on one line -->
+  <path d="M206 300 L238 218" stroke="#EAC781" stroke-width="15" stroke-linecap="round" stroke-dasharray="1 28"/>
+  <path d="M266 150 L290 82" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round"/>
+  <path d="M268 98 L292 76 L306 106" fill="none" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ball -->
+  <g filter="url(#csh)"><circle cx="252" cy="184" r="34" fill="url(#cballg)"/></g>
+  <path d="M252 166 l17 12 -6.5 20 h-21 l-6.5 -20z" fill="#1C252C"/>
+  <!-- disc -->
+  <g filter="url(#csh)"><circle cx="186" cy="374" r="100" fill="url(#cred)"/></g>
+  <circle cx="186" cy="374" r="94" fill="none" stroke="#F3B9B4" stroke-width="12"/>
+  <circle cx="186" cy="374" r="67" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="5"/>
+  <text x="186" y="374" dy=".35em" text-anchor="middle" font-family="Inter Tight, Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="86" fill="#FFFFFF" letter-spacing="2">XI</text>
+</svg>
+</span><b>FLICK <i>XI</i></b></div>
+        <div class="hbtns"><button class="icon" data-go="stats" aria-label="Statistics"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 19V11M12 19V5M19 19v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><button class="icon" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+      </header>
+
+      <button id="resumeBtn" class="resume" hidden><span class="pulse"></span><span><b>Resume match</b><small id="resumeLine"></small></span><span class="chev">›</span></button>
+
+      <section class="hero" aria-label="Quick match">
+        <svg viewBox="0 0 512 512" aria-hidden="true" class="hero-art">
+  <defs>
+    <radialGradient id="hg" cx="50%" cy="58%" r="75%"><stop offset="0" stop-color="#2F6B56"/><stop offset="1" stop-color="#1C4637"/></radialGradient>
+    <radialGradient id="hred" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#E77A73"/><stop offset="1" stop-color="#C44A43"/></radialGradient>
+    <radialGradient id="hball" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCE2DE"/></radialGradient>
+    <filter id="hsh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#06110D" flood-opacity=".45"/></filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#hg)"/>
+  <g fill="#FFFFFF" opacity=".045"><rect x="0" width="64" height="512"/><rect x="128" width="64" height="512"/><rect x="256" width="64" height="512"/><rect x="384" width="64" height="512"/></g>
+  <!-- goal and box -->
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="#0E161C"/>
+  <g stroke="#B9D3C1" stroke-opacity=".28" stroke-width="3"><path d="M168 0v60M190 0v60M212 0v60M234 0v60M256 0v60M278 0v60M300 0v60M322 0v60M344 0v60M150 20h212M150 42h212"/></g>
+  <rect x="150" y="-6" width="212" height="70" rx="10" fill="none" stroke="#F1F4F2" stroke-width="9"/>
+  <path d="M96 64v86h320V64" fill="none" stroke="#B9D3C1" stroke-opacity=".55" stroke-width="7"/>
+  <!-- flick path: disc -> ball -> goal on one line -->
+  <path d="M206 300 L238 218" stroke="#EAC781" stroke-width="15" stroke-linecap="round" stroke-dasharray="1 28"/>
+  <path d="M266 150 L290 82" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round"/>
+  <path d="M268 98 L292 76 L306 106" fill="none" stroke="#F4F5F6" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- ball -->
+  <g filter="url(#hsh)"><circle cx="252" cy="184" r="34" fill="url(#hball)"/></g>
+  <path d="M252 166 l17 12 -6.5 20 h-21 l-6.5 -20z" fill="#1C252C"/>
+  <!-- disc -->
+  <g filter="url(#hsh)"><circle cx="186" cy="374" r="100" fill="url(#hred)"/></g>
+  <circle cx="186" cy="374" r="94" fill="none" stroke="#F3B9B4" stroke-width="12"/>
+  <circle cx="186" cy="374" r="67" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="5"/>
+  <text x="186" y="374" dy=".35em" text-anchor="middle" font-family="Inter Tight, Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="86" fill="#FFFFFF" letter-spacing="2">XI</text>
+</svg>
+
+        <div class="hero-in">
+          <span class="kicker">QUICK MATCH</span>
+          <h1>Every flick<br>counts.</h1>
+          <div class="seg glass" id="sizeSeg" role="radiogroup" aria-label="Team size">
+            <button data-size="3" role="radio">3-a-side</button><button data-size="5" role="radio">5-a-side</button>
+          </div>
+          <button class="setline" data-go="quick" aria-label="Change match settings"><span id="quickLine"></span><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+          <button id="playBtn" class="primary"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>Play</button>
+        </div>
+      </section>
+
+      <h2 class="sect">Today</h2>
+      <div class="today" id="today"></div>
+
+      <h2 class="sect">Play your way</h2>
+      <nav class="modes" id="homeMenu"></nav>
     </div>
   </section>
 

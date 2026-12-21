@@ -78,13 +78,38 @@ const ICON = {
 };
 const svg = k => `<svg viewBox="0 0 24 24" width="22" height="22">${ICON[k]}</svg>`;
 
+const MODE_TILES = [
+  ['local', 'Multiplayer', 'Two players, one phone', 'local'],
+  ['cup', 'Cup', 'QF → final', 'career'],
+  ['survival', 'Survival', 'Win in a row', 'surv'],
+  ['pens', 'Penalties', 'Best of five', 'pens'],
+  ['train', 'Training', 'Drills and assist', 'train'],
+  ['modes', 'All modes', 'Everything else', 'modes'],
+];
+ICON.surv = '<path d="M12 3c3 3 6 5 6 10a6 6 0 0 1-12 0c0-3 1.5-4.5 3-6 0 2 1 3 2 3 0-3-.5-5 1-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
+ICON.pens = '<rect x="3" y="5" width="18" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 9h18M9 5v11M15 5v11" stroke="currentColor" stroke-width="1.2" opacity=".6"/><circle cx="12" cy="20" r="2" fill="currentColor"/>';
+const ord = n => n + (['st', 'nd', 'rd'][((n + 90) % 100 - 10) % 10 - 1] || 'th');
 function renderHome() {
   document.querySelectorAll('#sizeSeg button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.size === P.size)));
-  $('quickLine').textContent = `${P.rules === 'tactical' ? 'Tactical' : 'Arcade'} · ${DIFFICULTIES[P.difficulty]} · ${MATCH_LENGTHS[P.length].label} · ${FORMATIONS[P.size][P.formation[P.size]].name} ${P.formation[P.size]}`;
-  $('resumeBtn').hidden = !store.load().active;
-  $('homeMenu').innerHTML = [
-    ['career', 'Career'], ['daily', 'Daily Finish'], ['local', 'Multiplayer'], ['modes', 'Game modes'], ['stats', 'Statistics'], ['settings', 'Settings'],
-  ].map(([k, l]) => `<button data-go="${k}">${svg(k)}<span>${l}${k === 'daily' && dailyDoneToday() ? ' ✓' : ''}</span></button>`).join('');
+  $('quickLine').textContent = `${P.rules === 'tactical' ? 'Tactical' : 'Arcade'} · ${DIFFICULTIES[P.difficulty]} · ${MATCH_LENGTHS[P.length].label} · ${P.formation[P.size]}`;
+  const act = store.load().active;
+  $('resumeBtn').hidden = !act;
+  if (act) $('resumeLine').textContent = `${act.opts.names[0]} ${act.score[0]}–${act.score[1]} ${act.opts.names[1]} · ${act.opts.size}-a-side`;
+  // Today: the daily puzzle and the career, with where you're up to
+  const key = dateKey(), drec = D().daily[P.size][key], streak = dailyStreak(P.size), solved = drec && drec.solved;
+  const c = D().careers[P.size];
+  let car;
+  if (c) {
+    const d = CAR.userDiv(c), t = CAR.table(c, d), pos = t.findIndex(r => r.id === 0) + 1, p = c.pending;
+    const opp = p ? c.clubs[p.home === 0 ? p.away : p.home] : null;
+    car = `<b>${esc(c.clubs[0].name)}</b><span>Season ${c.season} · ${ord(pos)} · ${esc(CAR.DIV_NAMES[d])}</span>${opp ? `<em>Next: ${p.kind === 'cup' ? 'cup · ' : ''}${esc(opp.name)}</em>` : ''}`;
+  } else car = `<b>Start a career</b><span>Five divisions, one club</span><em>National League start</em>`;
+  $('today').innerHTML = `
+    <button class="tcard daily ${solved ? 'done' : ''}" data-go="daily"><span class="ti">${svg('daily')}</span><span class="tk">DAILY FINISH</span>
+      <b>${solved ? 'Solved' : drec && drec.attempts ? 'Keep going' : "Today's puzzle"}</b><span>${solved ? (drec.firstTry ? 'First time' : `${drec.attempts} attempts`) : drec && drec.attempts ? `${drec.attempts} attempt${drec.attempts > 1 ? 's' : ''} so far` : `${P.size}-a-side · new every day`}</span>
+      <em>${streak ? `🔥 ${streak}-day streak` : 'Start a streak'}</em></button>
+    <button class="tcard career" data-go="career"><span class="ti">${svg('career')}</span><span class="tk">CAREER</span>${car}</button>`;
+  $('homeMenu').innerHTML = MODE_TILES.map(([k, l, d, ic]) => `<button data-go="${k}"><span class="mi">${svg(ic)}</span><b>${l}</b><span>${d}</span></button>`).join('');
 }
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 
@@ -1103,7 +1128,7 @@ function boot() {
     sel = aim = drag = aiAnim = null; paused = false; aiBusy = false; evIdx = 0; acc = 0; startedAt = performance.now();
     show('match'); renderHUD(); requestAnimationFrame(() => { fit(view, M.fmt); startTurn(); });
   });
-  $('homeMenu').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
+  $('home').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go); });
   $('pauseBtn').addEventListener('click', () => { cancelAim(); pauseSheet(); });
   $('spinSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; spin = +b.dataset.spin * 0.8; renderHUD(); previewKey = ''; });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet') && !$('sheetIn').querySelector('.ft') && !paused) closeSheet(); });
