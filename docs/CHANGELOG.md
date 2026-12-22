@@ -1,5 +1,10 @@
 # Flick XI development changelog
 
+## v0.6.2: offline copies of other apps are kept
+
+- Offline: the game now clears only its own older offline copies when it updates, and reads only from its own copy. It no longer deletes the offline copies of other BG Studios apps on the same site. Saves, scores and settings are untouched.
+- Service worker cache flickxi-v10.
+
 ## v0.6.1: home fits one phone screen
 
 - Tighter hero and Today cards; mode tiles show icon and name only on phones, so all six fit without scrolling.
